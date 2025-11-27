@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Calculadora - Portfólio</title>
+<style>
+:root{
+  /* Troque aqui as cores: roxo dominante / amarelo de destaque */
+  --bg: #2d0057;
+  --accent: #d4b800;
+  --card: #3b0073;
+  --text: #ffffff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;font-family:Inter,Arial,Helvetica,sans-serif;
+  background:linear-gradient(180deg,var(--bg),#20003f);
+  color:var(--text);display:flex;align-items:center;justify-content:center;height:100vh;
+}
+.calc{
+  width:320px;padding:18px;border-radius:12px;background:rgba(255,255,255,0.03);
+  box-shadow:0 6px 20px rgba(0,0,0,0.4);
+}
+.display{
+  height:56px;background:var(--card);border-radius:8px;padding:10px;font-size:20px;display:flex;align-items:center;justify-content:flex-end;
+  margin-bottom:12px;color:var(--accent);font-weight:600;
+}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+button{
+  padding:12px;border-radius:8px;border:none;background:rgba(255,255,255,0.06);
+  color:var(--text);font-size:16px;cursor:pointer;
+}
+button.op{background:var(--accent);color:#000;font-weight:700}
+button.zero{grid-column:span 2}
+.small{font-size:12px;opacity:.9}
+footer{margin-top:10px;text-align:center;color:rgba(255,255,255,0.6);font-size:12px}
+</style>
+</head>
+<body>
+<div class="calc">
+  <div class="display" id="display">0</div>
+  <div class="pad">
+    <button class="small" data-action="clear">C</button>
+    <button class="small" data-action="sign">±</button>
+    <button class="small" data-action="percent">%</button>
+    <button class="op" data-op="/">÷</button>
+
+    <button data-num="7">7</button>
+    <button data-num="8">8</button>
+    <button data-num="9">9</button>
+    <button class="op" data-op="*">×</button>
+
+    <button data-num="4">4</button>
+    <button data-num="5">5</button>
+    <button data-num="6">6</button>
+    <button class="op" data-op="-">−</button>
+
+    <button data-num="1">1</button>
+    <button data-num="2">2</button>
+    <button data-num="3">3</button>
+    <button class="op" data-op="+">+</button>
+
+    <button class="zero" data-num="0">0</button>
+    <button data-num=".">.</button>
+    <button class="op" id="eq">=</button>
+  </div>
+  <footer>Calculadora - HTML/CSS/JS • Clique nos botões ou use teclado</footer>
+</div>
+
+<script>
+/* Funcionamento: suporta + - * / % e sinal. Teclado integrado. */
+const display = document.getElementById('display');
+let current = '0', prev = null, op = null, resetNext = false;
+
+function update(){
+  display.textContent = String(current).slice(0,18);
+}
+
+function inputNum(n){
+  if(resetNext){ current = (n === '.') ? '0.' : String(n); resetNext=false; update(); return; }
+  if(n === '.' && current.includes('.')) return;
+  current = (current === '0' && n !== '.') ? String(n) : current + n;
+  update();
+}
+
+function doOp(newOp){
+  if(op && !resetNext) compute();
+  prev = parseFloat(current);
+  op = newOp;
+  resetNext = true;
+}
+
+function compute(){
+  if(op == null || prev == null) return;
+  const a = prev, b = parseFloat(current);
+  let res = 0;
+  if(op === '+') res = a + b;
+  else if(op === '-') res = a - b;
+  else if(op === '*') res = a * b;
+  else if(op === '/') res = b === 0 ? 'Erro' : a / b;
+  current = (res === 'Erro') ? 'Erro' : String(Number(res.toFixed(10)));
+  prev = null; op = null; resetNext = true; update();
+}
+
+function clearAll(){ current='0'; prev=null; op=null; resetNext=false; update(); }
+function toggleSign(){ if(current==='Erro') return; current = String(-parseFloat(current)); update(); }
+function percent(){ if(current==='Erro') return; current = String(parseFloat(current)/100); update(); }
+
+document.querySelectorAll('button').forEach(b=>{
+  b.addEventListener('click', ()=> {
+    if(b.dataset.num) inputNum(b.dataset.num);
+    else if(b.dataset.action){
+      if(b.dataset.action==='clear') clearAll();
+      if(b.dataset.action==='sign') toggleSign();
+      if(b.dataset.action==='percent') percent();
+    } else if(b.dataset.op){
+      if(b.dataset.op) doOp(b.dataset.op);
+    } else if(b.id==='eq'){
+      compute();
+    }
+  });
+});
+
+/* Teclado */
+window.addEventListener('keydown', e=>{
+  if(e.key >= '0' && e.key <= '9') inputNum(e.key);
+  if(e.key === '.') inputNum('.');
+  if(['+','-','*','/'].includes(e.key)) doOp(e.key);
+  if(e.key === 'Enter' || e.key === '=') { compute(); e.preventDefault(); }
+  if(e.key === 'Backspace') {
+    if(!resetNext) current = current.length>1 ? current.slice(0,-1) : '0';
+    update();
+  }
+  if(e.key === 'Escape') clearAll();
+});
+update();
+</script>
+</body>
+</html>
